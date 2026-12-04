@@ -1,0 +1,44 @@
+name: test
+
+# Builds one upstream release without publishing anything, then installs the deb in
+# Debian 12/13 and Ubuntu 24.04/26.04 containers over the distribution's podman, buildah
+# and skopeo (hack/package-test.sh, bats-core): it replaces golang-github-containers-common,
+# removes the tools too old for its configuration and leaves the rest working.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release, e.g. v0.68.1 (upstream tag common/v0.68.1)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: containers/container-libs
+          ref: refs/tags/common/${{ inputs.version }}
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .build
+          persist-credentials: false
+
+      - uses: ./.build/.github/actions/setup
+        with:
+          version: ${{ inputs.version }}
+
+      - name: Build
+        run: goreleaser release --config .build/.goreleaser.yaml --clean --skip=publish,sign
+        env:
+          GITHUB_REPOSITORY_NAME: ${{ github.event.repository.name }}
+
+      - name: Package tests
+        run: .build/hack/package-test.sh dist

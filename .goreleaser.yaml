@@ -1,0 +1,141 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+#
+# Runs in a checkout of upstream container-libs at a common/vX.Y.Z tag, with this
+# repository in .build/ and a local tag vX.Y.Z on the checkout (see
+# .github/actions/setup):
+#   goreleaser release --config .build/.goreleaser.yaml
+# Nothing is compiled: the package holds upstream's default configuration files, copied
+# unchanged from the checkout. GPG_KEY_PATH names the GPG private key that signs the deb
+# package; unset means unsigned. The release stays a draft: release.yaml's publish job
+# publishes it and decides whether it becomes GitHub's latest release.
+version: 2
+
+project_name: containers-common
+
+builds:
+  - skip: true
+
+# Podman 6 reads its defaults from /usr/share/containers first and needs the
+# configuration of containers-common 0.68 or newer. Debian 12/13 and Ubuntu 24.04/26.04
+# ship 0.50 to 0.66 in golang-github-containers-common, which this package replaces
+# (and provides, for Debian's skopeo, buildah and podman). Ubuntu 26.04's
+# containers-storage ships /usr/share/containers/storage.conf; this package takes that
+# file over without removing containers-storage. registries.conf in /etc/containers
+# stays with golang-github-containers-image and wins over the default here. Epoch 5
+# matches the Fedora/RHEL containers-common and the podman package's dependency.
+nfpms:
+  - id: containers-common
+    package_name: containers-common
+    file_name_template: "{{ .ConventionalFileName }}"
+    formats: [deb]
+    meta: true
+    vendor: containers-community
+    homepage: "https://github.com/{{ .Env.GITHUB_REPOSITORY }}"
+    maintainer: containers-community <https://github.com/{{ .Env.GITHUB_REPOSITORY }}/issues>
+    description: |-
+      Community build of the containers-common configuration (upstream:
+      github.com/containers/container-libs). Default containers.conf, storage.conf,
+      registries.conf, policy.json and seccomp.json for podman, buildah and skopeo.
+    license: Apache-2.0
+    epoch: "5"
+    contents:
+      - src: common/pkg/config/containers.conf
+        dst: /usr/share/containers/containers.conf
+      - src: storage/storage.conf
+        dst: /usr/share/containers/storage.conf
+      - src: image/registries.conf
+        dst: /usr/share/containers/registries.conf
+      - src: image/default-policy.json
+        dst: /usr/share/containers/policy.json
+      - src: image/default.yaml
+        dst: /usr/share/containers/registries.d/default.yaml
+      - src: common/pkg/seccomp/seccomp.json
+        dst: /usr/share/containers/seccomp.json
+      # Upstream's vendor drop-in for its own packages: the overlay driver. storage.conf
+      # itself names none.
+      - src: common/rpm/00-storage.conf
+        dst: /usr/share/containers/storage.conf.d/00-vendor.conf
+      - src: common/LICENSE
+        dst: /usr/share/doc/containers-common/LICENSE
+      # Directories for drop-ins and administrator configuration, as upstream's spec
+      # creates them.
+      - dst: /usr/share/containers/containers.conf.d
+        type: dir
+      - dst: /usr/share/containers/registries.conf.d
+        type: dir
+      - dst: /usr/share/containers/systemd
+        type: dir
+      - dst: /etc/containers/certs.d
+        type: dir
+      - dst: /etc/containers/containers.conf.d
+        type: dir
+      - dst: /etc/containers/networks
+        type: dir
+      - dst: /etc/containers/oci/hooks.d
+        type: dir
+      - dst: /etc/containers/registries.conf.d
+        type: dir
+      - dst: /etc/containers/registries.d
+        type: dir
+      - dst: /etc/containers/systemd
+        type: dir
+      - dst: /var/lib/containers/sigstore
+        type: dir
+    # goreleaser does not template dependencies: the setup action fills in the version
+    # after the marker, so Debian's versioned dependencies (skopeo needs >> 0.49,
+    # buildah >> 0.66) accept this package.
+    provides:
+      - golang-github-containers-common # provides: (= VERSION)
+    conflicts:
+      - golang-github-containers-common
+    replaces:
+      - golang-github-containers-common
+      - containers-storage
+    # The 0.68 defaults leave the storage driver and runroot to the library and to
+    # drop-ins; older tools fail with "runroot must be set" (Ubuntu 24.04's podman 4.9,
+    # buildah 1.33, skopeo 1.13). Ubuntu 26.04's podman 5.7, buildah 1.42 and skopeo 1.21
+    # work with them. The epoch-versioned podman-container-tools-community packages
+    # always satisfy these.
+    deb:
+      signature:
+        key_file: '{{ envOrDefault "GPG_KEY_PATH" "" }}'
+      fields:
+        Multi-Arch: foreign
+      breaks:
+        - podman (<< 5.7~)
+        - buildah (<< 1.42~)
+        - skopeo (<< 1.21~)
+    mtime: "{{ .CommitDate }}"
+
+checksum:
+  name_template: checksums.txt
+
+signs:
+  - cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - --bundle=${signature}
+      - ${artifact}
+      - --yes
+    artifacts: checksum
+
+release:
+  # Published by release.yaml's publish job.
+  draft: true
+  replace_existing_draft: true
+  # The checkout's origin is upstream; releases go to this repository instead.
+  github:
+    owner: "{{ .Env.GITHUB_REPOSITORY_OWNER }}"
+    name: '{{ envOrDefault "GITHUB_REPOSITORY_NAME" .ProjectName }}'
+  make_latest: "false"
+  prerelease: auto
+  header: |
+    Community build of the [containers-common {{ .Tag }}](https://github.com/containers/container-libs/tree/common/{{ .Tag }}) configuration files as a Debian/Ubuntu package.
+    Not an official release of the containers project.
+    Built by the pipeline at [{{ envOrDefault "GITHUB_REPOSITORY" "containers-community/containers-common" }}@{{ envOrDefault "PIPELINE_COMMIT" "main" }}](https://github.com/{{ envOrDefault "GITHUB_REPOSITORY" "containers-community/containers-common" }}/commit/{{ envOrDefault "PIPELINE_COMMIT" "main" }}); the release's Git tag only anchors the release.
+
+    The package installs upstream's unchanged defaults to `/usr/share/containers/` and replaces the distribution's `golang-github-containers-common`.
+
+changelog:
+  disable: true
