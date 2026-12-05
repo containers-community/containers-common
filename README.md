@@ -33,9 +33,10 @@ containers-common.
   `/etc/containers/` still win, including the `registries.conf` of
   `golang-github-containers-image`.
 - The 0.68 defaults leave the storage driver and runroot to the library, which older
-  tools don't understand ("runroot must be set"). The package therefore removes podman
-  older than 5.7, buildah older than 1.42 and skopeo older than 1.21 from your
-  distribution, such as Ubuntu 24.04's podman 4.9; install current ones, for example
+  tools don't understand ("runroot must be set"). The package therefore removes
+  podman, buildah and skopeo of your distribution, such as Ubuntu 24.04's podman 4.9,
+  and our podman older than 5.7, buildah older than 1.42 and skopeo older than 1.21;
+  install current ones, for example
   from the same [distribution](https://github.com/podman-container-tools-community/distribution)
   repository.
 - Ubuntu 26.04's `containers-storage` stays installed; this package takes over its

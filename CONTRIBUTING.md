@@ -123,9 +123,11 @@ mise.toml, mise.lock                 goreleaser, cosign, bats
 - The package is named `containers-common` with epoch 5. It conflicts with, replaces and
   provides `golang-github-containers-common (= <version>)`, so Debian's skopeo
   (`>> 0.49`) and buildah (`>> 0.66`) accept it, replaces `containers-storage` for
-  `/usr/share/containers/storage.conf`, and breaks podman `<< 5.7`, buildah `<< 1.42` and
-  skopeo `<< 1.21`, which fail on the 0.68 defaults with "runroot must be set" (tested
-  with Ubuntu 24.04 and 26.04).
+  `/usr/share/containers/storage.conf`, and breaks podman `<< 6:5.7`, buildah `<< 3:1.42`
+  and skopeo `<< 2:1.21`, which fail on the 0.68 defaults with "runroot must be set"
+  (tested with Ubuntu 24.04 and 26.04, and our podman 5.3 in the distribution smoke
+  test). The epochs are those of our tool packages; every distribution version (epoch
+  0) falls below them, including the ones new enough.
 - goreleaser signs `checksums.txt` with cosign (keyless) and the package with the GPG
   key from the `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` secrets.
 

@@ -93,18 +93,21 @@ nfpms:
       - containers-storage
     # The 0.68 defaults leave the storage driver and runroot to the library and to
     # drop-ins; older tools fail with "runroot must be set" (Ubuntu 24.04's podman 4.9,
-    # buildah 1.33, skopeo 1.13). Ubuntu 26.04's podman 5.7, buildah 1.42 and skopeo 1.21
-    # work with them. The epoch-versioned skopeo, buildah and podman packages of
-    # this organization always satisfy these.
+    # buildah 1.33, skopeo 1.13, and our podman 5.3 to 5.6). The versions carry the
+    # epochs of this organization's packages (podman 6, buildah 3, skopeo 2), which
+    # share the distribution repository with this one: without them our old releases
+    # would satisfy the check. Every distribution version has epoch 0 and so falls
+    # below, also Ubuntu 26.04's podman 5.7, buildah 1.42 and skopeo 1.21, which would
+    # work; with the repository added, apt prefers ours anyway.
     deb:
       signature:
         key_file: '{{ envOrDefault "GPG_KEY_PATH" "" }}'
       fields:
         Multi-Arch: foreign
       breaks:
-        - podman (<< 5.7~)
-        - buildah (<< 1.42~)
-        - skopeo (<< 1.21~)
+        - podman (<< 6:5.7~)
+        - buildah (<< 3:1.42~)
+        - skopeo (<< 2:1.21~)
     mtime: "{{ .CommitDate }}"
 
 checksum:
