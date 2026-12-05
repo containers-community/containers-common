@@ -1,6 +1,6 @@
-[![CI](https://github.com/containers-community/containers-common/actions/workflows/ci.yaml/badge.svg)](https://github.com/containers-community/containers-common/actions/workflows/ci.yaml)
-[![Release](https://github.com/containers-community/containers-common/actions/workflows/release.yaml/badge.svg)](https://github.com/containers-community/containers-common/actions/workflows/release.yaml)
-[![Current Release](https://img.shields.io/github/release/containers-community/containers-common.svg?logo=github)](https://github.com/containers-community/containers-common/releases/latest)
+[![CI](https://github.com/podman-container-tools-community/containers-common/actions/workflows/ci.yaml/badge.svg)](https://github.com/podman-container-tools-community/containers-common/actions/workflows/ci.yaml)
+[![Release](https://github.com/podman-container-tools-community/containers-common/actions/workflows/release.yaml/badge.svg)](https://github.com/podman-container-tools-community/containers-common/actions/workflows/release.yaml)
+[![Current Release](https://img.shields.io/github/release/podman-container-tools-community/containers-common.svg?logo=github)](https://github.com/podman-container-tools-community/containers-common/releases/latest)
 
 # containers-common (community build)
 
@@ -24,7 +24,7 @@ distribution.
 ## Install
 
 The package is published through the
-[distribution](https://github.com/containers-community/distribution) repository. It
+[distribution](https://github.com/podman-container-tools-community/distribution) repository. It
 replaces `golang-github-containers-common` and provides it, so Debian's and Ubuntu's
 packages that depend on it stay installed. It uses epoch 5, like Fedora's and RHEL's
 containers-common.
@@ -33,10 +33,12 @@ containers-common.
   `/etc/containers/` still win, including the `registries.conf` of
   `golang-github-containers-image`.
 - The 0.68 defaults leave the storage driver and runroot to the library, which older
-  tools don't understand ("runroot must be set"). The package therefore removes podman
-  older than 5.7, buildah older than 1.42 and skopeo older than 1.21 from your
-  distribution, such as Ubuntu 24.04's podman 4.9; install current ones, for example
-  from [podman-container-tools-community](https://github.com/podman-container-tools-community/distribution).
+  tools don't understand ("runroot must be set"). The package therefore removes
+  podman, buildah and skopeo of your distribution, such as Ubuntu 24.04's podman 4.9,
+  and our podman older than 5.7, buildah older than 1.42 and skopeo older than 1.21;
+  install current ones, for example
+  from the same [distribution](https://github.com/podman-container-tools-community/distribution)
+  repository.
 - Ubuntu 26.04's `containers-storage` stays installed; this package takes over its
   `/usr/share/containers/storage.conf`.
 
@@ -47,13 +49,21 @@ The examples use `v0.68.1`.
 
 ```sh
 cosign verify-blob \
-  --certificate-identity https://github.com/containers-community/containers-common/.github/workflows/release.yaml@refs/heads/main \
+  --certificate-identity https://github.com/podman-container-tools-community/containers-common/.github/workflows/release.yaml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --bundle checksums.txt.sigstore.json \
   checksums.txt
 sha256sum --check --ignore-missing checksums.txt
-gh attestation verify containers-common_0.68.1_all.deb --repo containers-community/containers-common
+gh attestation verify containers-common_0.68.1_all.deb --repo podman-container-tools-community/containers-common
 ```
+
+Releases up to v0.70.0 were built before this repository moved here from the
+`containers-community` organization: verify those with `containers-community` in place of
+`podman-container-tools-community` in the identity and in `--repo`. Their packages are
+signed with the containers-community key (fingerprint
+`B9D5 3525 D52C 03C8 56ED 38D3 54CB 7EDE 7DE7 72B1`), later ones with the key of the
+[distribution](https://github.com/podman-container-tools-community/distribution)
+repository.
 
 ## Which versions are released
 

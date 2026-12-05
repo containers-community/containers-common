@@ -29,9 +29,9 @@ nfpms:
     file_name_template: "{{ .ConventionalFileName }}"
     formats: [deb]
     meta: true
-    vendor: containers-community
+    vendor: podman-container-tools-community
     homepage: "https://github.com/{{ .Env.GITHUB_REPOSITORY }}"
-    maintainer: containers-community <https://github.com/{{ .Env.GITHUB_REPOSITORY }}/issues>
+    maintainer: podman-container-tools-community <https://github.com/{{ .Env.GITHUB_REPOSITORY }}/issues>
     description: |-
       Community build of the containers-common configuration (upstream:
       github.com/containers/container-libs). Default containers.conf, storage.conf,
@@ -93,18 +93,21 @@ nfpms:
       - containers-storage
     # The 0.68 defaults leave the storage driver and runroot to the library and to
     # drop-ins; older tools fail with "runroot must be set" (Ubuntu 24.04's podman 4.9,
-    # buildah 1.33, skopeo 1.13). Ubuntu 26.04's podman 5.7, buildah 1.42 and skopeo 1.21
-    # work with them. The epoch-versioned podman-container-tools-community packages
-    # always satisfy these.
+    # buildah 1.33, skopeo 1.13, and our podman 5.3 to 5.6). The versions carry the
+    # epochs of this organization's packages (podman 6, buildah 3, skopeo 2), which
+    # share the distribution repository with this one: without them our old releases
+    # would satisfy the check. Every distribution version has epoch 0 and so falls
+    # below, also Ubuntu 26.04's podman 5.7, buildah 1.42 and skopeo 1.21, which would
+    # work; with the repository added, apt prefers ours anyway.
     deb:
       signature:
         key_file: '{{ envOrDefault "GPG_KEY_PATH" "" }}'
       fields:
         Multi-Arch: foreign
       breaks:
-        - podman (<< 5.7~)
-        - buildah (<< 1.42~)
-        - skopeo (<< 1.21~)
+        - podman (<< 6:5.7~)
+        - buildah (<< 3:1.42~)
+        - skopeo (<< 2:1.21~)
     mtime: "{{ .CommitDate }}"
 
 checksum:
@@ -133,7 +136,7 @@ release:
   header: |
     Community build of the [containers-common {{ .Tag }}](https://github.com/containers/container-libs/tree/common/{{ .Tag }}) configuration files as a Debian/Ubuntu package.
     Not an official release of the containers project.
-    Built by the pipeline at [{{ envOrDefault "GITHUB_REPOSITORY" "containers-community/containers-common" }}@{{ envOrDefault "PIPELINE_COMMIT" "main" }}](https://github.com/{{ envOrDefault "GITHUB_REPOSITORY" "containers-community/containers-common" }}/commit/{{ envOrDefault "PIPELINE_COMMIT" "main" }}); the release's Git tag only anchors the release.
+    Built by the pipeline at [{{ envOrDefault "GITHUB_REPOSITORY" "podman-container-tools-community/containers-common" }}@{{ envOrDefault "PIPELINE_COMMIT" "main" }}](https://github.com/{{ envOrDefault "GITHUB_REPOSITORY" "podman-container-tools-community/containers-common" }}/commit/{{ envOrDefault "PIPELINE_COMMIT" "main" }}); the release's Git tag only anchors the release.
 
     The package installs upstream's unchanged defaults to `/usr/share/containers/` and replaces the distribution's `golang-github-containers-common`.
 

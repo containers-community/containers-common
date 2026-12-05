@@ -12,7 +12,7 @@ of AI tools. Coding agents read the same rules through [`AGENTS.md`](AGENTS.md).
 ## Reporting a problem
 
 - **Something wrong with our package or releases**: open an
-  [issue](https://github.com/containers-community/containers-common/issues/new) here. Tell
+  [issue](https://github.com/podman-container-tools-community/containers-common/issues/new) here. Tell
   us the version, your distribution and what you ran.
 - **A problem with the configuration itself**: check whether it also happens with
   upstream's defaults on Fedora and, if it does, report it upstream.
@@ -42,8 +42,8 @@ tests against it and lints the repository.
 ## Rules
 
 - Work through pull requests; never push to `main`. Sign off every commit.
-- Follow the layout of [netavark](https://github.com/containers-community/netavark) and
-  [aardvark-dns](https://github.com/containers-community/aardvark-dns): same workflow and
+- Follow the layout of [netavark](https://github.com/podman-container-tools-community/netavark) and
+  [aardvark-dns](https://github.com/podman-container-tools-community/aardvark-dns): same workflow and
   step structure, script interfaces and wording, differing only where a configuration
   package needs it.
 - Never use a cache in a release.
@@ -52,7 +52,7 @@ tests against it and lints the repository.
   release age and automerges everything but major updates.
 - Runners are `ubuntu-26.04`.
 - apt gets the package through the
-  [distribution](https://github.com/containers-community/distribution) repository, which
+  [distribution](https://github.com/podman-container-tools-community/distribution) repository, which
   lists the `.deb` assets of every release. Renaming or removing a package asset breaks
   its index there.
 - The signing identity is `release.yaml@refs/heads/main` for `checksums.txt`;
@@ -123,9 +123,11 @@ mise.toml, mise.lock                 goreleaser, cosign, bats
 - The package is named `containers-common` with epoch 5. It conflicts with, replaces and
   provides `golang-github-containers-common (= <version>)`, so Debian's skopeo
   (`>> 0.49`) and buildah (`>> 0.66`) accept it, replaces `containers-storage` for
-  `/usr/share/containers/storage.conf`, and breaks podman `<< 5.7`, buildah `<< 1.42` and
-  skopeo `<< 1.21`, which fail on the 0.68 defaults with "runroot must be set" (tested
-  with Ubuntu 24.04 and 26.04).
+  `/usr/share/containers/storage.conf`, and breaks podman `<< 6:5.7`, buildah `<< 3:1.42`
+  and skopeo `<< 2:1.21`, which fail on the 0.68 defaults with "runroot must be set"
+  (tested with Ubuntu 24.04 and 26.04, and our podman 5.3 in the distribution smoke
+  test). The epochs are those of our tool packages; every distribution version (epoch
+  0) falls below them, including the ones new enough.
 - goreleaser signs `checksums.txt` with cosign (keyless) and the package with the GPG
   key from the `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` secrets.
 
@@ -154,12 +156,12 @@ settings).
 ```sh
 git clone --branch common/v0.68.1 https://github.com/containers/container-libs
 cd container-libs
-git clone https://github.com/containers-community/containers-common .build
+git clone https://github.com/podman-container-tools-community/containers-common .build
 printf '/.build/\n/dist/\n' >> .git/info/exclude
 git tag v0.68.1
 sed -i 's/ # provides: (= VERSION)$/ (= 0.68.1)/' .build/.goreleaser.yaml
 mise install -C .build
-GITHUB_REPOSITORY=containers-community/containers-common GITHUB_REPOSITORY_OWNER=containers-community \
+GITHUB_REPOSITORY=podman-container-tools-community/containers-common GITHUB_REPOSITORY_OWNER=podman-container-tools-community \
   mise exec -C .build -- goreleaser release --config .build/.goreleaser.yaml --clean --skip=publish,sign
 ```
 
